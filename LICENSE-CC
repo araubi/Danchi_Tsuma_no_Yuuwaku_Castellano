@@ -1,0 +1,7 @@
+Traducción al castellano y documentación de Danchi Tsuma no Yuuwaku: los textos en castellano
+de traduccion/textos_es.py y traduccion/build.py, los dibujos propios de las letras
+(traduccion/glifos.py), los comentarios de tools/comenta.py y tools/msxgrp_cabeza.asm,
+docs/ (incluida la guía en PDF) y README.md.
+Copyright (c) 2026 araubi. CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
+No cubre el juego original ni las capturas, que muestran el juego.

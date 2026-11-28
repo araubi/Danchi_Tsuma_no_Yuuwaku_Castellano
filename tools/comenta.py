@@ -1,0 +1,83 @@
+# Genera el listado original comentado a partir de TU cinta (araubi con Claude, 2026).
+# Uso: python3 tools/comenta.py out/extraido/DANCHI.txt out/DANCHI_comentado.txt
+# Código MIT; los comentarios en castellano, CC BY-NC-SA 4.0.
+import sys
+C={
+65535:"ARRANQUE. Línea 65535 (no se puede teclear: el máximo es 65529). Al ejecutarse se reescribe a sí misma como línea 10 (POKE en 8003h-8004h, número de la primera línea).",
+20:"SCREEN 2 con sprites de 16x16. MAXFILES=1 para poder abrir GRP: como #1.",
+30:"Portada: 'Strawberry Porno Game Series ... by KOEI' y aviso para el casete.",
+50:"Reserva memoria (HIMEM=DECFh) y carga MSXGRP en DED0h (BLOAD con desplazamiento &H2000: la cabecera dice BED0h). USR(0)=DED8h dibuja un retrato.",
+60:"ON STOP GOSUB 6000 + STOP ON: CTRL+STOP queda anulado (6000 es un RETURN).",
+80:"Tipos y tablas. L(planta,puerta,campo): 0=tipo de inquilino, 1=retrato, 2=físico, 3=llamadas necesarias, 4=saludos necesarios, 5=compra (1 sí, 0 no, -1 ya compró), 6=edad. L(planta,0,*)=matón del pasillo (0 tipo, 1 vigor, 2 daño, 3 dinero). SC=tipo de decorado de cada casilla. LF=objetos del suelo. DP=posición del matón. W=frases del fichero D. FNF/FNR: índice 1-49 -> planta y puerta.",
+100:"Lee los 28 sprites (fichero SPRITE, cifrado con XOR F0h) y el fichero D: 45 frases, SC(3,4,4), L(8,8,8), LF(8,4).",
+160:"'Working': prepara la partida y pinta un punto por fase.",
+170:"Borra todo salvo el campo 1 (retrato) de cada puerta.",
+180:"Baraja 100 veces los inquilinos (campos 1 y 7) entre puertas; la 3-4 (el váter de la 3ª planta) no se toca.",
+220:"Baraja 50 veces los objetos del suelo.",
+230:"Para cada puerta calcula tipo, físico, edad, si compra y cuántas llamadas/saludos hacen falta (fórmulas 270-300).",
+310:"Posición del matón de cada planta.",
+360:"Introducción: parque frente al bloque, 9:00.",
+370:"Ruleta de características: DATA = mínimo, máximo, paso, columna y fila de cada valor.",
+410:"Confirmar: CR acepta, ESPACIO repite la ruleta.",
+430:"Estado inicial: M(0)=planta 1, M(1)=x 0, M(2)=fondo 1, M(3)=mira al 3 (dentro). TM=540 minutos (9:00).",
+450:"Matones: tipo 2-4, vigor 20+10*dificultad, daño 5+dificultad, dinero.",
+470:"Subrutina de ruleta: el número gira hasta pulsar una tecla.",
+1450:"BUCLE PRINCIPAL. Redibuja si te has movido; si hay matón en tu fila aparece y te quita vigor.",
+1510:"Delante de una puerta: retrato y datos del inquilino.",
+1570:"Frases del matón según su tipo (2=okama, 3=fantasma, 4=macarra).",
+1620:"Objetos del suelo a la izquierda o derecha.",
+1700:"Si entras en casa de una 'okama' (tipo 2): escena cómica y pierdes 3/4 del vigor.",
+1770:"Marcador: hora, vigor, mente, dinero (en miles de yen con un decimal), gomas, ardor (rojo >=100, amarillo >=80).",
+1830:"Espera la orden. CR = lista de órdenes.",
+1840:"Teclas: cursores, 0-9 y ESPACIO -> subrutinas 1860...2010.",
+1860:"Girar/avanzar. Cada paso cuesta tiempo y vigor; chocar con la pared quita mente.",
+1950:"0/1: subir o bajar por la escalera (sólo en la casilla 0,1 mirando al 1).",
+2010:"ESPACIO: salir. En otra planta que no sea la 1ª... ¡te tiras por la ventana! (final 'muerte por caída'). En la 1ª: máquina de venta.",
+2080:"Máquina de venta: dos páginas de 10 artículos (comida, revistas de informática, porno, afrodisíacos).",
+2170:"Puede estar agotado (DATA de 2175 = probabilidades). 2180-2185: efecto de cada compra.",
+2190:"2 LLAMAR: hay que llamar L(,,3) veces.",
+2230:"3 SALUDAR: hay que saludar L(,,4) veces.",
+2280:"4 ABRIR: entras si te han dicho 'pase'. En 3-0-5 está el váter ('W.C').",
+2360:"5 VENDER. Con ardor >=120 se dispara sola la orden 8.",
+2430:"Regateo: el precio que acepta (EN) está entre 300 y 1000; si pides menos de lo que acepta, compra 12 gomas.",
+2560:"La clienta te invita: 'Ángulo' = físico + (40-edad)*3.",
+2590:"Curva de placer (2980): pulsa CR en el momento justo. >=80 compra a precio fijo, 40-79 te da Arginina Z, <40 te cobra.",
+2680:"Animación de la 'acción' (USR con los bloques F2F0h/F334h).",
+2710:"Probabilidad de que compre según el tipo de inquilina (5-9). Fallo: para el tipo 5 compara TR=.15 con '=' en vez de '<='.",
+2720:"6 RECOGER objeto: armas (M(9)), comida, dinero...",
+2770:"7 ATACAR al matón (con látigo/kárate si los has recogido).",
+2980:"Minijuego 'Placer': curva de la clienta (seno) y la tuya.",
+3140:"8 SEXO: 30% de recibir una patada; si no, curva de placer.",
+3230:"Alivio en el váter (sólo en 3-0-5): -30 de ardor.",
+3260:"9 PAGAR: soborno de 10.000 yenes a la inquilina o al matón.",
+3390:"Orden imposible: '¡Tonto!', '¡Idiota!', '¡Ay!' y -mente.",
+3400:"Finales: 1 caída, 2 sin vigor, 3 sin mente, 4 tiempo (17:01), 5 todo vendido.",
+3437:"Balance: cupo, vendidas, dinero inicial y final. FALLO: la puntuación total usa PRINT USING sin #1 y no se ve en SCREEN 2.",
+3450:"Veredicto según puntos ((dinero ganado)*100/cupo), con frases en varios dialectos regionales (p. ej. Nagoya y Kansai).",
+3490:"ADIÓS y NEW: el juego se borra de la memoria al salir.",
+3510:"DN = número de puerta (1-6) según posición y orientación.",
+3520:"Lista de órdenes.",
+3550:"CÓDIGO MUERTO: nadie salta a 3550. Etiqueta del tipo de inquilina que nunca se muestra (incluye 'トルコ嬢' y 'ニューハーフ').",
+3740:"Dibujo del pasillo en 3D con LINE (subrutinas 3770-4160) según SC().",
+3750:"CÓDIGO MUERTO.",
+4060:"Número de la puerta (planta*100+DN) o 'W.C'.",
+4090:"Resto inútil: LOCATE+PRINT en SCREEN 2 (no se ve nada).",
+4170:"Brújula y sprite de flecha.",
+4220:"'パソリン カット' (censura): tapa la escena con un rótulo y el bloque F22Ch.",
+4230:"Sprites de objetos/regalos (DATA de colores y patrones).",
+4250:"Marco de corazones y fondo de la vista.",
+4260:"Elige el retrato (1-9) y lo dibuja con USR (DF30h+540*(n-1)).",
+5000:"Fotogramas de la animación (F2F0h / F334h).",
+5100:"Entrada de números (cifras, BS/izquierda borra, CR acaba).",
+5500:"Carga de sprites: 28 x 32 bytes, cada byte XOR F0h.",
+6000:"RETURN: anula CTRL+STOP.",
+}
+out=[]
+out.append("; Danchi Tsuma no Yuuwaku (Koei, MSX, cinta 'danchi') - listado comentado por araubi (con Claude), 7-11-2026")
+out.append("; Las líneas que empiezan por ';' son comentarios nuestros; el resto es el listado ORIGINAL (detokenizado; ida y vuelta byte a byte idéntica).")
+out.append("; Juego de caracteres japonés: los ゛ ゜ son caracteres sueltos. {81}=♥, {84}=○, {85}=●.")
+for l in open(sys.argv[1],encoding='utf-8'):
+    n=int(l.split(' ',1)[0])
+    if n in C: out.append(''); out.append('; '+C[n])
+    out.append(l.rstrip('\n'))
+open(sys.argv[2],'w',encoding='utf-8').write('\n'.join(out)+'\n')

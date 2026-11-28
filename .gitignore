@@ -1,0 +1,10 @@
+*.cas
+*.CAS
+*.tsx
+*.wav
+*.rom
+*.ROM
+*.oms
+out/
+__pycache__/
+docs/_*
